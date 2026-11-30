@@ -1,6 +1,6 @@
 STRUCTURAL
 
-POSTOFF
+POSTOFF		! no d3plot / spcforc / bndout output (TimeHist.txt and sumREACTION.txt are still written)
 
 LARGE DEFORMATIONS
 
@@ -8,77 +8,77 @@ ROTSCALE 0.
 
 NCPUS 8
 
-MATERIAL 1
+MATERIAL 1		! steel, columns + continuity plates (parameters of the steel-column model)
 STEEL3D
-200000.0  0.3  76923.1  166666.7  345.0  0.0  0.0  0.0
-0.0       0.0  0.0      0.0       0.0    0.0  0.0  0.0
-0.0       0.0  0.0      0.0       0.0    0.0  0.0  0.0
+200000.0  0.3  76923.1  166666.7  345.0  0.0  0.0  0.0	! E, nu, G, K, fy, Hiso, beta, -  (9 Nov 2026: nu = 0.3)
+0.0       0.0  0.0      0.0       0.0    0.0  0.0  0.0	! C1, gamma1, C2, gamma2 (kinematic hardening: none)
+0.0       0.0  0.0      0.0       0.0    0.0  0.0  0.0	! low-cycle fatigue: off
 0.0       0.0  0.0      0.0       0.0    0.0  0.0  0.0
 DENSITY
 7.850e-09
 END
 
-MATERIAL 2
+MATERIAL 2		! steel of the beams: same law, density x 119 -> each beam carries the floor mass of 20.0 t
 STEEL3D
-200000.0  0.3  76923.1  166666.7  345.0  0.0  0.0  0.0
-0.0       0.0  0.0      0.0       0.0    0.0  0.0  0.0
-0.0       0.0  0.0      0.0       0.0    0.0  0.0  0.0
+200000.0  0.3  76923.1  166666.7  345.0  0.0  0.0  0.0	! E, nu, G, K, fy, Hiso, beta, -  (9 Nov 2026: nu = 0.3)
+0.0       0.0  0.0      0.0       0.0    0.0  0.0  0.0	! C1, gamma1, C2, gamma2 (kinematic hardening: none)
+0.0       0.0  0.0      0.0       0.0    0.0  0.0  0.0	! low-cycle fatigue: off
 0.0       0.0  0.0      0.0       0.0    0.0  0.0  0.0
 DENSITY
 9.332e-07
 END
 
-SECTION 1
+SECTION 1		! column web HEB 220 (tw)
 SHELL
 NOTHKUP
 MATERIAL 1
 THICKNE 9.5
 DRILLIN 0.005
 DAMPING
-0.25 1e-06
+0.25 1e-06		! a0 (mass-prop., 2% at mode 1), a1 (stiffness-prop.)
 END
 
-SECTION 2
+SECTION 2		! column flanges HEB 220 (tf)
 SHELL
 NOTHKUP
 MATERIAL 1
 THICKNE 16
 DRILLIN 0.005
 DAMPING
-0.25 1e-06
+0.25 1e-06		! a0 (mass-prop., 2% at mode 1), a1 (stiffness-prop.)
 END
 
-SECTION 3
+SECTION 3		! beam web IPE 270 (tw), floor mass through the density
 SHELL
 NOTHKUP
 MATERIAL 2
 THICKNE 6.6
 DRILLIN 0.005
 DAMPING
-0.25 1e-06
+0.25 1e-06		! a0 (mass-prop., 2% at mode 1), a1 (stiffness-prop.)
 END
 
-SECTION 4
+SECTION 4		! beam flanges IPE 270 (tf), floor mass through the density
 SHELL
 NOTHKUP
 MATERIAL 2
 THICKNE 10.2
 DRILLIN 0.005
 DAMPING
-0.25 1e-06
+0.25 1e-06		! a0 (mass-prop., 2% at mode 1), a1 (stiffness-prop.)
 END
 
-SECTION 5
+SECTION 5		! continuity plates in the column at the beam-flange levels
 SHELL
 NOTHKUP
 MATERIAL 1
 THICKNE 12
 DRILLIN 0.005
 DAMPING
-0.25 1e-06
+0.25 1e-06		! a0 (mass-prop., 2% at mode 1), a1 (stiffness-prop.)
 END
 
-SECTION 6
+SECTION 6		! auxiliary coarse mesh (ACM), part 6 of the .k
 SOLID
 ACM
 END
@@ -86,7 +86,7 @@ END
 LSPREPOST
 steel_frame_ACM.k
 
-BODYF 1
+BODYF 1		! gravity: body force per unit mass = -9810 mm/s2 x curve 1 (ramp 0-0.2 s)
 DOF 3
 CURVE 1
 MASS
@@ -94,12 +94,12 @@ PARAMETERS
 -9810. 0 0 0 0 0 0 0 0 0
 END
 
-THPLT
+THPLT		! total base reaction along x (base shear) for the nodes with z = 0
 1
 3 0.
 END
 
-THPLT
+THPLT		! total base reaction along y
 2
 3 0.
 END
@@ -118,15 +118,17 @@ TIMEH DISPL 11423 2
 ENDDA
 
 SOLVER
-DT 0.01
+DT 0.01		! static phase step AND output interval of the explicit phase (critical sub-steps inside)
 DTMIN 0.0001
-DTPR 0.02
+DTPR 0.02		! output interval (TimeHist, d3plot)
 ITERATION FULLNR
-TOLERANCE 200
+TOLERANCE 200		! N  (gravity load ~ 600 kN)
 CONTSOL
 MAXITER 50
-TERMINATE 41.5
-SWITCH 0.25
+TERMINATE 41.5		! = T_EQ0 (0.5 s) + record duration -- set_motion.py updates this line
+SWITCH 0.25		! gravity applied statically (ramp 0-0.2 s), switch to dynamic at 0.25 s; motion starts at 0.5 s
 DYNAMIC EXPLICIT
-FDTAC 21
+FDTAC 21		! time-step multiplier with the ACM (value of the steel-column model)
+ACMRE		! remove the ACM projection from the coarse-scale force, factor (1 - 1/f^2) (remprojACM)
+ACMRO		! constrain the rotational dofs to the ACM as well (rotACM)
 END
